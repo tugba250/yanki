@@ -14,7 +14,7 @@
   <div><h1>YANKI</h1><p>İş makineleri çalışırken enkaz altındaki sesi ayıklayan, tanıyan ve konumlandıran sensör ağı</p></div>
   <button class="play" id="playBtn"><svg viewBox="0 0 10 10"><path d="M1 0l9 5-9 5z" fill="currentColor"/></svg>Senaryoyu oynat</button>
  </div>
- <nav role="tablist"><button role="tab" aria-selected="true" data-v="lis">Dinleme</button><button role="tab" aria-selected="false" data-v="loc">Konum ve öncelik</button></nav>
+ <nav role="tablist"><button role="tab" aria-selected="true" data-v="lis">Dinleme</button><button role="tab" aria-selected="false" data-v="loc">Konum ve öncelik</button><button role="tab" aria-selected="false" data-v="wat">Nöbetçi mod</button></nav>
 </header>
 <main>
 <section class="view on" id="v-lis">
@@ -66,6 +66,15 @@
    <div class="sugg" id="sugg"></div>
   </div>
  </div>
+</section>
+<section class="view" id="v-wat">
+ <div class="whead">
+  <div><h2>Nöbetçi mod: ekip gidince de dinler</h2><p class="sub">Ekipler ses gelen enkaza yönelir; sessiz enkazlar arkada kalır. Ama sesi çıkmamak, orada kimse olmadığı anlamına gelmez: bayılan, susuzluktan sesi kısılan biri sonradan kendine gelebilir. YANKI'nın ucuz düğümleri ekip ayrılınca enkazda kalır, dinlemeyi sürdürür ve 15 dakikada bir “Duyuyorsan üç kez vur” diye seslenir.</p></div>
+  <div class="wctl"><span class="clock n" id="wclock">05:00</span><button class="btn pri" id="wtick">15 dk ilerlet</button><button class="btn" id="wreset">Sıfırla</button></div>
+ </div>
+ <div class="alert" id="walert"></div>
+ <div class="sites" id="sites"></div>
+ <p class="hint">YANKI hiçbir zaman “burada kimse yok” demez; yalnızca “henüz cevap gelmedi” der. Nöbetçi mod termal kamera ve arama köpeği ekiplerinin yerine geçmez; onları cevap gelen enkaza yönlendirir. Senaryo kurgusaldır.</p>
 </section>
 </main>
 <footer>AI-TECH-427-3 · Demo prototip. Gürültü ayıklama bu demoda klasik spektral çıkarmayla yapılır; projede Conv-TasNet / U-Net modelleriyle yapılacaktır. Sınıflandırma ses özelliklerine dayalı bir demo modelidir. Saha ve sesler kurgusaldır.</footer>

@@ -205,6 +205,20 @@ $('#corr').addEventListener('change',()=>{renderMap();suggest();renderMap()});
 $('#relisten').addEventListener('click',()=>{seed++;renderMap();suggest();renderMap()});
 $('#resetMap').addEventListener('click',()=>{suggestion=null;resetMap();suggest();renderMap()});
 
+
+/* ---------- watch mode ---------- */
+const SITES0=[{id:'A',left:'03:10',note:'Ekip ses gelen B bloğuna geçti'},{id:'B',left:'03:40',note:'Termal kamera taraması yapılamadı'},{id:'C',left:'04:20',note:'İlk taramada ses yok'},{id:'D',left:'04:45',note:'Komşular içeride biri olabileceğini söyledi'}];
+let SITES,wt;
+function wreset(){SITES=SITES0.map(x=>({...x,calls:0,resp:false}));wt=0;$('#walert').className='alert';DET.splice(0,DET.length,...DET.filter(d=>!d.watch));wrender();renderPrio()}
+function wfmt(m){const t=5*60+m;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function wrender(){$('#wclock').textContent=wfmt(wt);
+ $('#sites').innerHTML=SITES.map(x=>`<div class="site ${x.resp?'hit':''}"><div class="sh"><b>Enkaz ${x.id}</b><span class="badge ${x.resp?'ok':'mut'}">${x.resp?'Cevap geldi':'Nöbette'}</span></div><div class="pulse">${Array.from({length:Math.max(1,x.calls)},(_,i)=>`<i class="${x.resp&&i===x.calls-1?'r':''}"></i>`).join('')}</div><dl class="kv"><dt>Ekip ayrıldı</dt><dd>${x.left}</dd><dt>Otomatik çağrı</dt><dd>${x.calls}</dd><dt>Sonraki çağrı</dt><dd>${x.resp?'—':wfmt(wt+15)}</dd></dl><p class="sub" style="margin:8px 0 0">${x.resp?'Üç zayıf ama düzenli vuruş. Kişi canlı ve bilinçli. Ekip yönlendirildi.':esc(x.note)}</p></div>`).join('')}
+function wtick(){wt+=15;let hit=null;for(const x of SITES){if(x.resp)continue;x.calls++;if(x.id==='C'&&wt>=45){x.resp=true;hit=x}}
+ if(hit){$('#walert').className='alert on';$('#walert').innerHTML=`<b>Nöbetçi alarmı ${wfmt(wt)}:</b> Enkaz ${hit.id}, ekibin ses gelmediği için ayrıldığı yerden ${hit.calls}. çağrıya üç zayıf vuruşla cevap verdi. Kişi muhtemelen bilincini yeni kazandı. En yakın ekip yönlendirildi.`;
+  if(!DET.some(d=>d.watch))DET.push({n:'Enkaz C: zayıf vuruş',c:.78,why:'nöbetçi moddaki çağrıya 3 vuruşla cevap verdi',w:2.8,ok:true,watch:true});renderPrio()}
+ wrender()}
+$('#wtick').addEventListener('click',wtick);$('#wreset').addEventListener('click',wreset);
+
 /* ---------- tabs ---------- */
 function show(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v))}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);try{history.replaceState(null,'','#'+b.dataset.v)}catch(_){}}});
@@ -229,13 +243,15 @@ async function scenario(){
  cap('Mavi bulut belirsizlik bölgesi. Turuncu iğne tahmin.','Saat farkı ve enkaz içi yayılım belirsizliği büyütüyor.');await wait(4200);
  suggest();renderMap();cap('Sistem bir sonraki düğümün nereye konacağını öneriyor.','Belirsizliği en çok küçültecek nokta hesaplandı.');await wait(4600);
  addNode();cap('Düğüm yerleştirildi: arama alanı daraldı.','Ekip doğrudan bu noktadan kazmaya başlayabilir.');await wait(4600);
- document.querySelector('#v-loc .panel').scrollIntoView({behavior:'smooth',block:'center'});cap('Tespitler önceliğe göre sıralanır: çağrıya cevap veren kişi en üstte.','Son kararı her zaman kurtarma ekibi verir.');await wait(5200);
+ scrollTo({top:0,behavior:'smooth'});show('wat');wreset();cap('Ses gelmeyen enkazlar ne olacak? Ekip ayrılınca YANKI nöbette kalır.','Bayılan ya da sesi kısılan biri sonradan kendine gelebilir.');await wait(4600);
+ wtick();cap('Her 15 dakikada bir otomatik çağrı: “Duyuyorsan üç kez vur.”','');await wait(2400);wtick();await wait(2000);wtick();cap('Nöbetçi alarmı: Enkaz C cevap verdi.','Ekibin ses gelmediği için ayrıldığı enkazda biri hayatta. Ekip geri yönlendirildi.');await wait(5200);
+ show('loc');document.querySelector('#v-loc .panel').scrollIntoView({behavior:'smooth',block:'center'});cap('Tespitler önceliğe göre sıralanır: çağrıya cevap verenler en üstte.','Son kararı her zaman kurtarma ekibi verir.');await wait(5200);
  scrollTo({top:0,behavior:'smooth'});cap('Geri satın alamadığımız tek şey zaman. YANKI: makineler durmadan dinle, bul, önceliklendir.','AI-TECH-427-3');await wait(4200);
  $('#cap').classList.remove('on');$('#playBtn').disabled=false;playing=false}
 $('#playBtn').addEventListener('click',scenario);
 $('#callBtn').addEventListener('click',()=>{$('#callOut').innerHTML='<p class="callv">Çağrı gönderildi, dinleniyor…</p>';setTimeout(()=>renderCall(callResponse()),400)});
 
 window.__t={S,lead:()=>leadStats(cur.mix),render:(o)=>{Object.assign(S,o);return render()},dbg:()=>{const a=cur.a;return{f0:a.f0,svr:a.svr,on:a.on.length,act:a.act,P:a.P,rh:a.rh&&a.rh.kind}}};
-render();resetMap();suggest();renderMap();
-const h=location.hash.slice(1);if(h==='loc')show('loc');if(h==='play')setTimeout(scenario,600);
+render();resetMap();suggest();renderMap();wreset();
+const h=location.hash.slice(1);if(h==='loc')show('loc');if(h==='wat')show('wat');if(h==='play')setTimeout(scenario,600);
 }
