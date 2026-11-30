@@ -76,3 +76,4 @@ input[type=range]{width:100%;accent-color:var(--or);height:32px}
 .cap small{display:block;font-weight:400;font-size:.72em;opacity:.8;margin-top:2px}
 footer{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px;font-size:13px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.call{margin-top:12px;border-left:4px solid var(--or)}.callhead{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.call h3{margin:0 0 4px}.call .sub{margin:0}.call svg{width:100%;height:auto;display:block;margin-top:12px}.callv{font-size:15px;margin:8px 0 0}.badge.ok{background:var(--cy);color:#06222a}

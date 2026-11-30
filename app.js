@@ -98,7 +98,7 @@ function render(rev=1){
  document.querySelectorAll('#src .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.src));
  document.querySelectorAll('#noi .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===S.noi));
  $('#snr').value=S.snr;$('#snrV').textContent=(S.snr>0?'+':S.snr<0?'−':'')+Math.abs(S.snr)+' dB';
- cur=gen();draw($('#cMix'),cur.mix);draw($('#cOut'),cur.out,rev);
+ cur=gen();$('#callOut').innerHTML='';draw($('#cMix'),cur.mix);draw($('#cOut'),cur.out,rev);
  const ls=leadStats(cur.mix);const a=analyse(cur.out,ls.vf>.3&&ls.f0cv>.2);cur.a=a;const top=Object.entries(a.P).sort((x,y)=>y[1]-x[1]);const [k,p]=top[0];
  const imp=siSnr(cur.out,cur.s)-siSnr(cur.mix,cur.s);$('#gain').textContent='Ses netliği +'+imp.toFixed(1)+' dB';
  $('#vP').textContent=Math.round(p*100)+'%';
@@ -118,6 +118,28 @@ $('#noi').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b
 let snrT;$('#snr').addEventListener('input',e=>{S.snr=+e.target.value;$('#snrV').textContent=(S.snr>0?'+':S.snr<0?'−':'')+Math.abs(S.snr)+' dB';clearTimeout(snrT);snrT=setTimeout(render,120)});
 let AC,node;
 document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(node)try{node.stop()}catch(_){}const x=cur[b.dataset.play==='src'?'s':b.dataset.play];let m=0;for(const v of x)m=Math.max(m,Math.abs(v));const buf=AC.createBuffer(1,N,FS);const d=buf.getChannelData(0);for(let i=0;i<N;i++)d[i]=x[i]/m*.9;node=AC.createBufferSource();node.buffer=buf;node.connect(AC.destination);node.start()}catch(err){b.textContent='Ses açılamadı'}}));
+
+
+/* ---------- call & response ---------- */
+const CALL=[.8,1.3];
+function callResponse(){
+ const kind=S.src,r=rng(99),s=new Float32Array(N);
+ if(kind==='adult'||kind==='child'||kind==='sos')[1.7,2.05,2.4].forEach(t=>knock(s,r,t,1));
+ else if(kind==='debris')knock(s,r,2.85,.8,[[420,.02],[950,.01]]);
+ else voice(s,r,{f0:560,scale:1.5,vib:.03,amp:.8,syl:[[2.1,2.8,'i',.3]]});
+ const nk='n_'+S.noi;if(!cache[nk]){const n=new Float32Array(N);NOI[S.noi].gen(n,rng(11));cache[nk]=n}
+ const n=cache[nk];const ps=Math.max(power(s,Math.floor(1.5*FS),Math.floor(3.2*FS)),1e-9),pn=power(n);const g=Math.sqrt(ps/(pn*10**(S.snr/10)));
+ const mix=new Float32Array(N);for(let i=0;i<N;i++)mix[i]=s[i]+g*n[i];
+ const out=denoise(mix);const a=analyse(out);
+ const on=a.on.filter(t=>t>CALL[1]+.2);const iv=on.slice(1).map((t,i)=>t-on[i]);
+ let ok=false,hit=[];for(let i=0;i<on.length&&!ok;i++)for(let j=i+1;j<on.length&&!ok;j++)for(let k=j+1;k<on.length&&!ok;k++){const d1=on[j]-on[i],d2=on[k]-on[j];if(d1>.25&&d1<.5&&d2>.25&&d2<.5&&Math.abs(d1-d2)<.08){ok=true;hit=[on[i],on[j],on[k]]}}
+ const voiceReply=!ok&&a.svr>.3;
+ return{on,ok,hit,voiceReply,out}}
+function renderCall(res){
+ const W=600,H=70,x=t=>t/DUR*W;
+ const verdict=res.ok?'<span class="badge ok">Doğrulandı</span> Üç vuruşla cevap verdi: kişi canlı ve bilinçli. Öncelik en üste taşındı.':res.voiceReply?'<span class="badge">Cevap vuruş değil</span> Bir ses geldi ama istenen üç vuruş değil (hayvan sesi olabilir). Ekip dinleyerek doğrulamalı.':res.on.length?'<span class="badge">Eşleşmedi</span> Tek ve düzensiz bir vuruş geldi: büyük olasılıkla düşen moloz. Çağrı yeniden denenebilir.':'<span class="badge">Cevap yok</span> Çağrıya cevap gelmedi. Belirli aralıklarla yeniden denenir.';
+ $('#callOut').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Çağrı ve cevap zaman çizelgesi"><line x1="0" y1="${H-14}" x2="${W}" y2="${H-14}" stroke="#2b353e"/><rect x="${x(CALL[0])}" y="14" width="${x(CALL[1])-x(CALL[0])}" height="${H-34}" rx="4" fill="#ff7a1a" opacity=".85"/><text x="${x(CALL[0])}" y="10" fill="#ff7a1a" font-size="11" font-weight="700">çağrı</text>${res.on.map(t=>`<rect x="${x(t)-2}" y="14" width="4" height="${H-34}" rx="2" fill="${res.hit.includes(t)?'#53d3e8':'#5b6670'}"/>`).join('')}<text x="${x(CALL[1])+30}" y="10" fill="#98a5af" font-size="11">dinleme penceresi</text>${[0,1,2,3,4].map(t=>`<text x="${x(t)}" y="${H-2}" fill="#98a5af" font-size="10">${t} sn</text>`).join('')}</svg><p class="callv">${verdict}</p>`;
+ if(res.ok)DET.forEach(d=>{if((S.src==='child'&&d.n==='Çocuk sesi')||(S.src==='sos'&&d.n.startsWith('Bilinçli'))||(S.src==='adult'&&d.n==='Yetişkin sesi')){d.ok=true}});renderPrio()}
 
 /* ---------- map ---------- */
 const MW=30,MH=21,SC=20;// metres, px per m
@@ -171,7 +193,7 @@ function suggest(){
  if(best&&nodes.length<6){s.className='sugg on';s.innerHTML=`<b>Sonraki düğüm önerisi:</b> turuncu halkadaki noktaya bir düğüm eklenirse belirsizlik alanı yaklaşık <b>${last.area.toFixed(1).replace('.',',')} m²</b> → <b>${ba.toFixed(1).replace('.',',')} m²</b> olur. <button class="btn pri" id="addNode" style="margin-top:8px;width:100%">Düğümü buraya yerleştir</button>`;$('#addNode').onclick=addNode}else s.className='sugg'}
 function addNode(){if(!suggestion)return;nodes.push(suggestion);suggestion=null;renderMap();suggest();renderMap()}
 const DET=[{n:'Çocuk sesi',c:.9,why:'çocuk olasılığı yüksek, kesintili çağrı',w:3},{n:'Bilinçli vurma (SOS)',c:.86,why:'ritim bilinçli kişiyi gösteriyor',w:2.6},{n:'Yetişkin sesi',c:.74,why:'zayıf ama sürekli',w:2},{n:'Kedi',c:.81,why:'hayvan sesi',w:.8}];
-function renderPrio(){const L=[...DET].sort((a,b)=>b.c*b.w-a.c*a.w);$('#prio').innerHTML=L.map((d,i)=>`<li><b class="n">${i+1}</b><span><b>${esc(d.n)}</b><small>${esc(d.why)}</small></span><span class="n">%${Math.round(d.c*100)}</span></li>`).join('')}
+function renderPrio(){const L=[...DET].sort((a,b)=>(b.ok?10:0)+b.c*b.w-(a.ok?10:0)-a.c*a.w);$('#prio').innerHTML=L.map((d,i)=>`<li><b class="n">${i+1}</b><span><b>${esc(d.n)}</b>${d.ok?' <span class="badge ok">çağrıya cevap verdi</span>':''}<small>${esc(d.why)}</small></span><span class="n">%${Math.round(d.c*100)}</span></li>`).join('')}
 // drag
 let drag=-1;const svg=$('#map');
 function pt(e){const r=svg.getBoundingClientRect();return[(e.clientX-r.left)/r.width*MW,(e.clientY-r.top)/r.height*MH]}
@@ -201,15 +223,17 @@ async function scenario(){
  document.querySelector('.res').scrollIntoView({behavior:'smooth',block:'center'});cap('Altta bir ses var: insan sesi, büyük olasılıkla çocuk.','Sınıflandırma güven skoruyla birlikte ekibe gider.');await wait(4600);
  scrollTo({top:0,behavior:'smooth'});S={src:'sos',noi:'gen',snr:-6};render(0);document.querySelector('.res').style.opacity=0;cap('Başka bir noktada vurma sesi. Jeneratör çalışıyor.','');await wait(2400);await wipe();
  $('#rhy').scrollIntoView({behavior:'smooth',block:'center'});cap('Vuruşların ritmi çözümleniyor: 3 kısa, 3 uzun, 3 kısa.','SOS ritmi. Kişi bilinçli ve yardım istiyor. Bu ayrım projeye özgü.');await wait(5200);
+ document.getElementById('call').scrollIntoView({behavior:'smooth',block:'center'});cap('Sistem enkaza sesleniyor: “Beni duyuyorsan üç kez vur.”','Çağrı-cevap doğrulaması: pasif dinlemeden kurtarılan kişiyle iletişime.');$('#callOut').innerHTML='<p class="callv">Çağrı gönderildi, dinleniyor…</p>';await wait(2600);renderCall(callResponse());cap('Cevap geldi: üç düzenli vuruş. Kişi canlı ve bilinçli.','Yanlış alarm neredeyse sıfır. Öncelik listesinde en üste çıkar.');await wait(5000);
  scrollTo({top:0,behavior:'smooth'});show('loc');suggestion=null;$('#sync').value=1.6;resetMap();
  cap('Ses dört düğüme farklı anlarda ulaşıyor.','Varış zamanı farklarından kaynağın konumu hesaplanıyor.');await wait(4200);
  cap('Mavi bulut belirsizlik bölgesi. Turuncu iğne tahmin.','Saat farkı ve enkaz içi yayılım belirsizliği büyütüyor.');await wait(4200);
  suggest();renderMap();cap('Sistem bir sonraki düğümün nereye konacağını öneriyor.','Belirsizliği en çok küçültecek nokta hesaplandı.');await wait(4600);
  addNode();cap('Düğüm yerleştirildi: arama alanı daraldı.','Ekip doğrudan bu noktadan kazmaya başlayabilir.');await wait(4600);
- document.querySelector('#v-loc .panel').scrollIntoView({behavior:'smooth',block:'center'});cap('Tüm tespitler önceliğe göre sıralanır: çocuk sesi ve bilinçli vurma önce.','Son kararı her zaman kurtarma ekibi verir.');await wait(5200);
- scrollTo({top:0,behavior:'smooth'});cap('YANKI: makineler durmadan dinle, bul, önceliklendir.','AI-TECH-427-3');await wait(4200);
+ document.querySelector('#v-loc .panel').scrollIntoView({behavior:'smooth',block:'center'});cap('Tespitler önceliğe göre sıralanır: çağrıya cevap veren kişi en üstte.','Son kararı her zaman kurtarma ekibi verir.');await wait(5200);
+ scrollTo({top:0,behavior:'smooth'});cap('Geri satın alamadığımız tek şey zaman. YANKI: makineler durmadan dinle, bul, önceliklendir.','AI-TECH-427-3');await wait(4200);
  $('#cap').classList.remove('on');$('#playBtn').disabled=false;playing=false}
 $('#playBtn').addEventListener('click',scenario);
+$('#callBtn').addEventListener('click',()=>{$('#callOut').innerHTML='<p class="callv">Çağrı gönderildi, dinleniyor…</p>';setTimeout(()=>renderCall(callResponse()),400)});
 
 window.__t={S,lead:()=>leadStats(cur.mix),render:(o)=>{Object.assign(S,o);return render()},dbg:()=>{const a=cur.a;return{f0:a.f0,svr:a.svr,on:a.on.length,act:a.act,P:a.P,rh:a.rh&&a.rh.kind}}};
 render();resetMap();suggest();renderMap();
