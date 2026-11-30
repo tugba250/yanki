@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YANKI · Enkaz Dinleme Ağı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Narrow:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <div class="top">
+  <div><h1>YANKI</h1><p>İş makineleri çalışırken enkaz altındaki sesi ayıklayan, tanıyan ve konumlandıran sensör ağı</p></div>
+  <button class="play" id="playBtn"><svg viewBox="0 0 10 10"><path d="M1 0l9 5-9 5z" fill="currentColor"/></svg>Senaryoyu oynat</button>
+ </div>
+ <nav role="tablist"><button role="tab" aria-selected="true" data-v="lis">Dinleme</button><button role="tab" aria-selected="false" data-v="loc">Konum ve öncelik</button></nav>
+</header>
+<main>
+<section class="view on" id="v-lis">
+ <div class="grid">
+  <div class="panel">
+   <h3>Enkaz altındaki ses</h3><div class="seg" id="src"></div>
+   <h3>Sahadaki gürültü</h3><div class="seg" id="noi"></div>
+   <h3>Sinyal / gürültü oranı</h3>
+   <div class="lbl"><span>Ses, gürültünün altında</span><b class="n" id="snrV">−5 dB</b></div>
+   <input type="range" id="snr" min="-15" max="10" value="-5" aria-label="Sinyal gürültü oranı">
+   <h3>Dinle</h3>
+   <div class="btns"><button class="btn" data-play="mix">Sensör</button><button class="btn pri" data-play="out">Ayıklanmış</button><button class="btn" data-play="src">Gerçek ses</button></div>
+   <p class="hint">Ses sentetiktir: projede gerçek kayıtlar (Common Voice, AudioSet, ESC-50) kullanılacaktır.</p>
+  </div>
+  <div>
+   <div class="spec"><canvas id="cMix" width="900" height="150"></canvas><span class="tag">Sensörün duyduğu</span><span class="axis">0–8 kHz · 4 sn</span></div>
+   <div class="spec"><canvas id="cOut" width="900" height="150"></canvas><span class="tag cy">Yapay zekâ ayıkladıktan sonra</span><span class="axis" id="gain"></span></div>
+   <div class="panel res">
+    <div>
+     <div class="verdict"><div class="big" id="vP">–</div><div><b id="vL">–</b><span id="vS"></span></div></div>
+     <div id="probs" style="margin-top:12px"></div>
+     <div class="rhythm" id="rhy" hidden></div>
+    </div>
+    <dl class="kv" id="kv"></dl>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-loc">
+ <div class="grid">
+  <div class="panel">
+   <h2>Konumlandırma</h2>
+   <p class="sub">Ses her düğüme farklı anda ulaşır. Varış zamanı farklarından kaynağın yeri hesaplanır. Haritada enkaza dokunarak sesin kaynağını, düğümleri sürükleyerek yerlerini değiştir.</p>
+   <div class="lbl"><span>Düğümler arası saat farkı</span><b class="n" id="syncV">1 ms</b></div>
+   <input type="range" id="sync" min="0.1" max="3" step="0.1" value="1" aria-label="Senkronizasyon hatası">
+   <label class="toggle"><input type="checkbox" id="corr" checked>Enkaz içi yayılım düzeltmesi (öğrenen model)</label>
+   <div class="btns" style="grid-template-columns:1fr 1fr"><button class="btn" id="relisten">Yeniden ölç</button><button class="btn" id="resetMap">Sıfırla</button></div>
+   <h3>Kurtarma önceliği</h3>
+   <ol class="prio" id="prio"></ol>
+  </div>
+  <div>
+   <div class="mapwrap" id="mapwrap"><svg id="map" viewBox="0 0 600 420" aria-label="Enkaz sahası haritası"></svg><canvas id="heat" width="600" height="420"></canvas></div>
+   <div class="stat"><div><span>Konum hatası</span><b id="sErr">–</b></div><div><span>Belirsizlik alanı</span><b id="sArea">–</b></div><div><span>Düğüm</span><b id="sNodes">4</b></div></div>
+   <div class="sugg" id="sugg"></div>
+  </div>
+ </div>
+</section>
+</main>
+<footer>AI-TECH-427-3 · Demo prototip. Gürültü ayıklama bu demoda klasik spektral çıkarmayla yapılır; projede Conv-TasNet / U-Net modelleriyle yapılacaktır. Sınıflandırma ses özelliklerine dayalı bir demo modelidir. Saha ve sesler kurgusaldır.</footer>
+<div class="cap" id="cap"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
