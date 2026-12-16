@@ -1,4 +1,24 @@
-# YANKI: Enkaz Dinleme Ağı
+# YANKI: Debris Listening Network (Enkaz Dinleme Ağı)
+
+## English summary
+
+YANKI is an interactive demo of an AI-assisted acoustic sensor network that separates, classifies and locates the sounds of people trapped under earthquake rubble, even while heavy machinery is running. It received an **Encouragement Award at Gazi AI Tech 2026** (Gazi University), where it was among 100 finalists selected from 1,035 applications.
+
+**Live demo:** https://tugba250.github.io/yanki/
+
+Key features:
+
+- STFT-based noise removal with before/after spectrograms
+- Sound classification, including child-voice probability and SOS knock-rhythm analysis
+- Call-and-response check: the system asks "If you can hear me, knock three times" to confirm the person is conscious
+- Watch mode: nodes stay in the rubble after teams leave and call out every 15 minutes
+- Source localisation from time differences of arrival, with an uncertainty region
+
+The demo uses synthetic sounds and a fictional site. Noise removal uses classical spectral subtraction in the demo; the full project plans Conv-TasNet / U-Net.
+
+---
+
+## Türkçe
 
 > Geri satın alamadığımız tek şey zaman.
 
